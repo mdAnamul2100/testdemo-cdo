@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NID & Birth Data Copy Assistant</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: #0b192c;
+      color: #ffffff;
+      display: flex;
+      justify-content: center;
+      padding: 15px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 540px;
+      background-color: #102542;
+      border: 1px solid #1e3d6b;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #1e3d6b;
+      margin-bottom: 15px;
+    }
+
+    .title-area h2 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .title-area p {
+      font-size: 11px;
+      color: #4da6ff;
+      font-weight: 600;
+    }
+
+    .reset-btn {
+      background-color: #3b1c26;
+      color: #ff6b6b;
+      border: 1px solid #ff4d4d;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .upload-section {
+      background-color: #153054;
+      border: 2px dashed #2e66b0;
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 15px;
+    }
+
+    .upload-btn {
+      background-color: #007bff;
+      color: white;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-block;
+    }
+
+    #imageInput { display: none; }
+
+    #status {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #ffd166;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 18px 0 10px 0;
+      font-size: 14px;
+      font-weight: 600;
+      border-left: 3px solid #4da6ff;
+      padding-left: 8px;
+    }
+
+    .card {
+      background-color: #153054;
+      border: 1px solid #244b80;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .info { flex: 1; }
+
+    .label {
+      font-size: 11px;
+      color: #a3c2e6;
+      margin-bottom: 3px;
+    }
+
+    .value-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    textarea.value-input {
+      resize: vertical;
+      min-height: 44px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .copy-btn {
+      background-color: #1c4478;
+      color: #66b3ff;
+      border: 1px solid #2e66b0;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      min-width: 76px;
+      flex-shrink: 0;
+    }
+
+    .copy-btn.copied {
+      background-color: #198754;
+      border-color: #20c997;
+      color: #ffffff;
+    }
+
+    .raw-box {
+      margin-top: 15px;
+      background-color: #0d1f38;
+      border: 1px solid #1e3d6b;
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .raw-box label {
+      font-size: 12px;
+      color: #a3c2e6;
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    #rawText {
+      width: 100%;
+      height: 155px;
+      background: transparent;
+      border: none;
+      color: #d1e3f8;
+      font-size: 13px;
+      resize: vertical;
+      outline: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="title-area">
+      <h2>NID & BIRTH DATA ASSISTANT</h2>
+      <p>RAW SCAN & QUICK COPY</p>
+    </div>
+    <button class="reset-btn" onclick="resetAll()">Reset</button>
+  </div>
+
+  <div class="upload-section">
+    <label for="imageInput" class="upload-btn">📷 ছবি তুলুন / আপলোড করুন</label>
+    <input type="file" id="imageInput" accept="image/*" capture="environment" onchange="processImage(event)">
+    <div id="status">ছবি নির্বাচন করলেই লেখা স্ক্যান হবে</div>
+  </div>
+
+  <!-- Identity Numbers -->
+  <div class="section-header"><span>Identity Numbers</span><span>পরিচয় নম্বর</span></div>
+  <div class="card">
+    <div class="info">
+      <div class="label">জাতীয় পরিচয়পত্র নম্বর • NID Number</div>
+      <input type="text" class="value-input" id="nid_no">
+    </div>
+    <button class="copy-btn" onclick="copyField('nid_no', this)">📋 Copy</button>
+  </div>
+  <div class="card">
+    <div class="info">
+      <div class="label">জন্ম নিবন্ধন নম্বর • Birth Registration No</div>
+      <input type="text" class="value-input" id="bdris_no">
+    </div>
+    <button class="copy-btn" onclick="copyField('bdris_no', this)">📋 Copy</button>
+  </div>
+
+  <!-- Personal Information -->
+  <div class="section-header"><span>Personal Information</span><span>ব্যক্তিগত তথ্য</span></div>
+  <div class="card">
+    <div class="info">
+      <div class="label">নাম (বাংলা) • Full Name (Bangla)</div>
+      <input type="text" class="value-input" id="name_bn">
+    </div>
+    <button class="copy-btn" onclick="copyField('name_bn', this)">📋 Copy</button>
+  </div>
+  <div class="card">
+    <div class="info">
+      <div class="label">নাম (ইংরেজি) • Full Name (English)</div>
+      <input type="text" class="value-input" id="name_en">
+    </div>
+    <button class="copy-btn" onclick="copyField('name_en', this)">📋 Copy</button>
+  </div>
+  <div class="card">
+    <div class="info">
+      <div class="label">জন্ম তারিখ • Date of Birth</div>
+      <input type="text" class="value-input" id="dob">
+    </div>
+    <button class="copy-btn" onclick="copyField('dob', this)">📋 Copy</button>
+  </div>
+
+  <!-- Family Information -->
+  <div class="section-header"><span>Family Information</span><span>পারিবারিক তথ্য</span></div>
+  <div class="card">
+    <div class="info">
+      <div class="label">পিতার নাম (বাংলা) • Father's Name (Bangla)</div>
+      <input type="text" class="value-input" id="father_bn">
+    </div>
+    <button class="copy-btn" onclick="copyField('father_bn', this)">📋 Copy</button>
+  </div>
+  <div class="card">
+    <div class="info">
+      <div class="label">মাতার নাম (বাংলা) • Mother's Name (Bangla)</div>
+      <input type="text" class="value-input" id="mother_bn">
+    </div>
+    <button class="copy-btn" onclick="copyField('mother_bn', this)">📋 Copy</button>
+  </div>
+
+  <!-- Address -->
+  <div class="section-header"><span>Address</span><span>ঠিকানা</span></div>
+  <div class="card">
+    <div class="info">
+      <div class="label">ঠিকানা • Full Address</div>
+      <textarea class="value-input" id="address"></textarea>
+    </div>
+    <button class="copy-btn" onclick="copyField('address', this)">📋 Copy</button>
+  </div>
+
+  <!-- Raw Scanned Output (Guaranteed Capture) -->
+  <div class="raw-box">
+    <label>ছবি থেকে পড়া সম্পূর্ণ র-টেক্সট (এখানে সব লেখা জমা হবে):</label>
+    <textarea id="rawText" placeholder="স্ক্যান করা সম্পূর্ণ লেখা এখানে দেখাবে..."></textarea>
+  </div>
+</div>
+
+<script>
+  async function processImage(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const status = document.getElementById('status');
+    status.innerText = "⏳ ছবি স্ক্যান হচ্ছে, অপেক্ষা করুন...";
+
+    try {
+      const result = await Tesseract.recognize(file, 'ben+eng');
+      const text = result.data.text;
+      
+      // সম্পূর্ণ টেক্সট র-বক্সে বসিয়ে দেওয়া হবে (কোনো কিছু বাদ যাবে না)
+      document.getElementById('rawText').value = text;
+      
+      status.innerText = "✅ স্ক্যান সম্পন্ন! র-টেক্সট থেকে তথ্য দেখে উপরের ঘরে বসান বা সরাসরি কপি করুন।";
+    } catch (error) {
+      status.innerText = "❌ স্ক্যান করতে সমস্যা হয়েছে, আবার চেষ্টা করুন।";
+    }
+  }
+
+  function copyField(inputId, btn) {
+    const el = document.getElementById(inputId);
+    if (!el || !el.value) return;
+
+    navigator.clipboard.writeText(el.value).then(() => {
+      const orig = btn.innerHTML;
+      btn.innerHTML = "✓ Copied";
+      btn.classList.add("copied");
+      setTimeout(() => {
+        btn.innerHTML = orig;
+        btn.classList.remove("copied");
+      }, 1200);
+    }).catch(() => {
+      el.focus();
+      el.select();
+      document.execCommand('copy');
+    });
+  }
+
+  function resetAll() {
+    document.querySelectorAll('.value-input').forEach(input => input.value = '');
+    document.getElementById('rawText').value = '';
+    document.getElementById('status').innerText = "ছবি নির্বাচন করলেই লেখা স্ক্যান হবে";
+  }
+</script>
+
+</body>
+</html>
